@@ -7,7 +7,7 @@ head unit). It draws its own CID overlay — map + HUD — when you get within t
 warning range of a packed radar. It does **not** patch HmiMain3D and does **not**
 inject Check Control messages.
 
-You copy three things onto the HU via SSH (`/fs/sda0`): the binary, the trap list,
+You copy four things onto the HU via SSH (`/fs/sda0`): the binary, the trap list,
 the map pack, and a short chime.wav of your preference, I personally used the PS2 menu sound. Updates are those same files again.
 
 ## License
