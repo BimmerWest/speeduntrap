@@ -52,7 +52,7 @@ Everything for the USB stick lives in **`hu/`**.
 | `hu/radar/chime.wav` | `/fs/sda0/radar/chime.wav` |
 | `hu/radar/map.bin` | `/fs/sda0/radar/map.bin` |
 | `hu/start_speeduntrap.sh` | `/fs/sda0/start_speeduntrap.sh` (NOT TESTED) |
-| `hu/install_boot.sh` | `/fs/sda0/install_boot.sh` (once) (NOTE TESTED) |
+| `hu/install_boot.sh` | `/fs/sda0/install_boot.sh` (once) (NOT TESTED) |
 | `hu/rollback_boot.sh` | `/fs/sda0/rollback_boot.sh` (keep it) (NOT TESTED) |
 
 .wav chime specs to work are:
