@@ -1,0 +1,3 @@
+# Fallback car position used ONLY if PosReal.DNAVIPos attach fails.
+# lat lon [heading]
+-15.793889 -47.882778 0

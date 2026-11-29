@@ -1,0 +1,17 @@
+[package]
+name = "speeduntrap-map-updater"
+version = "0.1.0"
+edition = "2021"
+description = "CLI updater: download OSM extracts, clip to selected states, write map.bin"
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+
+[profile.release]
+strip = true
+debug = false
+
+[dependencies]
+anyhow = "1"
+dialoguer = "0.11"
+console = "0.15"
+osmpbf = "0.3"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls", "gzip"] }
