@@ -50,16 +50,17 @@ Everything for the USB stick lives in **`hu/`**.
 | `hu/speeduntrap` | `/fs/sda0/speeduntrap` |
 | `hu/radar/points.txt` | `/fs/sda0/radar/points.txt` |
 | `hu/radar/chime.wav` | `/fs/sda0/radar/chime.wav` |
+| `hu/radar/map.bin` | `/fs/sda0/radar/map.bin` |
+| `hu/start_speeduntrap.sh` | `/fs/sda0/start_speeduntrap.sh` (NOT TESTED) |
+| `hu/install_boot.sh` | `/fs/sda0/install_boot.sh` (once) (NOTE TESTED) |
+| `hu/rollback_boot.sh` | `/fs/sda0/rollback_boot.sh` (keep it) (NOT TESTED) |
+
+.wav chime specs to work are:
 		Container: classic RIFF WAVE (.wav, not .wv)
 		Encoding: PCM, format tag 1 (uncompressed)
 		Channels: stereo (2). Mono starts then dies silent (4 → 0)
 		Sample rate: 44100 Hz
 		Bit depth: 16-bit
-| `hu/radar/map.bin` | `/fs/sda0/radar/map.bin` |
-| `hu/start_speeduntrap.sh` | `/fs/sda0/start_speeduntrap.sh` | NOT TESTED
-| `hu/install_boot.sh` | `/fs/sda0/install_boot.sh` (once) | NOT TESTED
-| `hu/rollback_boot.sh` | `/fs/sda0/rollback_boot.sh` (keep it) | NOT TESTED
-
 `map.bin` is large. GitHub will not host it in the git tree. Build it with
 `tools/speeduntrap-map-updater.exe`, or copy a pack you already have.
 
