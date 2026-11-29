@@ -56,11 +56,17 @@ Everything for the USB stick lives in **`hu/`**.
 | `hu/rollback_boot.sh` | `/fs/sda0/rollback_boot.sh` (keep it) (NOT TESTED) |
 
 .wav chime specs to work are:
+
 		Container: classic RIFF WAVE (.wav, not .wv)
+		
 		Encoding: PCM, format tag 1 (uncompressed)
+		
 		Channels: stereo (2). Mono starts then dies silent (4 → 0)
+		
 		Sample rate: 44100 Hz
+		
 		Bit depth: 16-bit
+
 `map.bin` is large. GitHub will not host it in the git tree. Build it with
 `tools/speeduntrap-map-updater.exe`, or copy a pack you already have.
 
