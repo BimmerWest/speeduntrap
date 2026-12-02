@@ -6,6 +6,7 @@
  *   DSI MessageHeader version 4 (not 19)
  *   startNotify 0xC0000000 → TPositioning / TCarPosition
  *   NDS: lon then lat, deg = i32 * 360 / 2^32
+ *   garage: -26.96139, -50.42229 (~180 m from TEST pin)
  *
  * No DID, no OBD, no /dev/nav/gps.
  */

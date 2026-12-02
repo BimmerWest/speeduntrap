@@ -334,7 +334,21 @@ static int load_pack_path(const char *path)
     fclose(f);
     g_npts = n;
     printf("radar pack %s: %d points\n", path, n);
-    g_test_in_pack = -1;
+    {
+        int j;
+        g_test_in_pack = -1;
+        for (j = 0; j < n; j++) {
+            if (fabs(g_pts[j].lat + 26.962599) < 0.00005 &&
+                fabs(g_pts[j].lon + 50.421094) < 0.00005) {
+                g_test_in_pack = j;
+                printf("radar pack: TEST control at index %d (%.6f %.6f)\n",
+                       j, g_pts[j].lat, g_pts[j].lon);
+                break;
+            }
+        }
+        if (g_test_in_pack < 0)
+            printf("radar pack: TEST control NOT in this file\n");
+    }
     return n > 0 ? 0 : -1;
 }
 
@@ -345,9 +359,21 @@ static void load_pack(void)
         if (load_pack_path(k_pack[i]) == 0)
             return;
     }
-    g_npts = 0;
-    g_test_in_pack = -1;
-    printf("radar pack: none found (copy points.txt to /fs/sda0/radar/points.txt)\n");
+    /* Built-in TEST point so the overlay can be proven without a USB pack. */
+    g_pts = (RadarPoint *)calloc(1, sizeof(RadarPoint));
+    if (!g_pts)
+        return;
+    g_pts[0].lat = -26.962599;
+    g_pts[0].lon = -50.421094;
+    g_pts[0].leves = 30;
+    g_pts[0].pesados = 20;
+    g_pts[0].heading = -1;
+    clip_copy(g_pts[0].via, sizeof(g_pts[0].via), "TEST");
+    clip_copy(g_pts[0].fab, sizeof(g_pts[0].fab), "TEST");
+    clip_copy(g_pts[0].model, sizeof(g_pts[0].model), "TEST");
+    g_npts = 1;
+    g_test_in_pack = 0;
+    printf("radar pack: built-in TEST point only\n");
 }
 
 static void refresh_coslat(void)
@@ -453,7 +479,7 @@ static void read_fix_files(void)
             if (parse_fix_line(copy, &lat, &lon, &hdg, &have_hdg, &ntok) != 0)
                 continue;
             /* Real GPS is 2 or 3 fields. Pack rows have 4+. Prefer a real fix;
-             * if the file is only pack rows, keep the last one. */
+             * if the file is only pack rows, keep the LAST one (TEST was appended). */
             if (ntok == 2 || ntok == 3) {
                 fclose(f);
                 apply_fix(k_fix[i], line_no, ntok, lat, lon, hdg, have_hdg);
@@ -957,7 +983,7 @@ void radar_tick(void)
     zbe_handle();
 
     if (!radar_gps_poll()) {
-        /* DSI attached — do not paint a stale fix.txt pin as 0 m. */
+        /* DSI attached — do not paint the TEST pin from fix.txt as 0 m. */
         if (!radar_gps_on_bus())
             read_fix_files();
     }
@@ -1084,6 +1110,12 @@ static void radar_dump_diag(int tick)
     if (g_have_gps && best >= 0 && dist > g_enter_m)
         printf("  not in range: need <= %.0f m (you are %.0f m from nearest packed point)\n",
                g_enter_m, dist);
+    if (g_have_gps && g_test_in_pack >= 0) {
+        double td = haversine_m(g_lat, g_lon,
+                                g_pts[g_test_in_pack].lat,
+                                g_pts[g_test_in_pack].lon);
+        printf("  distance to TEST control: %.1f m\n", td);
+    }
 }
 
 int radar_test_run(void)
@@ -1106,6 +1138,7 @@ int radar_test_run(void)
     printf("  GPS      = PosReal.DNAVIPos fused DR (no OBD); fix.txt fallback\n");
     printf("  overlay  = 1280x480  MENU hide  OPTION x3 restore\n");
     printf("  points.txt = lat lon leves pesados heading via fab model\n");
+    printf("  TEST     = -26.962599 -50.421094\n");
     printf("  slay the boot daemon first:  slay speeduntrap\n");
 #endif
     printf("==========================================================\n\n");
@@ -1120,7 +1153,7 @@ int radar_test_run(void)
         read_fix_files();
     if (!g_have_gps)
         printf("NO GPS yet — waiting for PosReal.DNAVIPos, or write fix.txt as:\n"
-               "  lat lon [heading]\n");
+               "  -26.962599 -50.421094\n");
     else if (g_fix_tokens >= 4)
         printf("WARNING: fix.txt line looks like a pack row. Prefer a 2-field GPS line.\n");
 

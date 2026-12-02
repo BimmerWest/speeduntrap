@@ -1,5 +1,5 @@
 /*
- * AudioManagement DSI — HMI-owned iSpeech mix for the radar chime.
+ * AudioManagement DSI — AM source 0x16 mix for the radar chime.
  *
  * Evidence:
  *   jacinto servicebroker.cfg [FORWARD]:
@@ -44,10 +44,11 @@ extern int SBDetachInterface(int fd, int id0, int id1);
 #define AM_MINOR_NBT      5
 #define AM_MINOR          0
 #define AM_HDR_VER        4
+#define AM_REQ_REGISTER   0u   /* FUN_08840db0 registerSource — live amreg GRANT */
 #define AM_REQ_FOCUS      2u   /* Connectivity FUN_08840cae requestFocus */
 #define AM_REQ_RELEASE    3u   /* FUN_08840bbe releaseFocus */
 #define AM_REQ_AUDIBLE    4u   /* FUN_08840c36 makeAudible — builds the mix */
-#define AM_SRC_SPEECH     0x16u  /* WPRing persistency; live HU 0x80000003 then sample 0x1A */
+#define AM_SRC_SPEECH     0x16u /* WPRing persistency; amreg then 0x80000003/04 */
 #define AM_SNK_SPEAKERS   1u
 
 struct DsiBuf {
@@ -64,6 +65,7 @@ static pthread_mutex_t g_lk = PTHREAD_MUTEX_INITIALIZER;
 static volatile int g_ok;
 static volatile int g_done;
 static volatile int g_focus;
+static volatile int g_registered;
 static volatile uint32_t g_note;
 static volatile uint32_t g_note_src;
 static char g_iface[64];
@@ -88,6 +90,23 @@ static void db_u32(struct DsiBuf *b, uint32_t v)
         return;
     wr_u32(b->p + b->n, v);
     b->n += 4;
+}
+
+static void db_chb(struct DsiBuf *b, const char *s)
+{
+    uint32_t n = (uint32_t)strlen(s) + 1;
+
+    db_u32(b, n);
+    if (b->n + n > sizeof(b->p))
+        n = (uint32_t)(sizeof(b->p) - b->n);
+    memcpy(b->p + b->n, s, n);
+    b->n += n;
+}
+
+static void db_u8(struct DsiBuf *b, uint8_t v)
+{
+    if (b->n < sizeof(b->p))
+        b->p[b->n++] = v;
 }
 
 static void fill_hdr(uint8_t *h, uint32_t command, uint32_t payload_n)
@@ -394,8 +413,27 @@ static void *am_thread(void *arg)
         MsgReply(rcvid, 0, NULL, 0);
     }
     g_ok = 0;
+    g_registered = 0;
     g_done = 1;
     return NULL;
+}
+
+/* Probe amreg: AM method 0 registerSource(0x16, type=2, "WPRing", flag=1)
+ * → requestFocus 0x80000003, makeAudible 0x80000004. Without this, 07 extra=3. */
+static int send_register(void)
+{
+    struct DsiBuf a;
+
+    if (!g_ok || g_coid < 0)
+        return -1;
+    memset(&a, 0, sizeof(a));
+    db_u32(&a, AM_SRC_SPEECH);
+    db_u32(&a, 2u);
+    db_chb(&a, "WPRing");
+    db_u8(&a, 1);
+    printf("chime: AM registerSource src=0x%X type=2 WPRing (%u bytes)\n",
+           AM_SRC_SPEECH, a.n);
+    return dsi_send_on(g_coid, DSI_REQTYPE_REQUEST, AM_REQ_REGISTER, 0, &a);
 }
 
 static int send_focus(uint32_t method)
@@ -453,8 +491,14 @@ int su_am_request_focus(void)
         usleep(25000);
     if (!g_ok)
         return -1;
-    /* Probe waveam: requestFocus → 0x80000003 {0x16,1}, then makeAudible
-     * → 0x80000004 {0x16,1}, then attach WavePlayer. Mix first. */
+    /* Probe amreg: registerSource 0x16 first, else requestFocus is 07 extra=3.
+     * Then requestFocus → 0x80000003 {0x16,1}, makeAudible → 0x80000004. Mix first. */
+    if (!g_registered) {
+        if (send_register() != 0)
+            return -1;
+        usleep(200000);
+        g_registered = 1;
+    }
     g_note = 0;
     if (send_focus(AM_REQ_FOCUS) != 0)
         return -1;

@@ -1,8 +1,8 @@
 /*
  * Range-enter chime via WPRing.DMMWavePlayer + AM source 0x16.
  *
- * Live HU (chime_probe wavepath):
- *   AM requestFocus/makeAudible src=0x16 sink=1
+ * Live HU (chime_probe amreg then waveam 0x16):
+ *   AM registerSource(0x16, WPRing) then requestFocus/makeAudible src=0x16 sink=1
  *   sampleConfiguration type 2 CHBString (FUN_08091261) + WAV path
  *   executeCommand(0) → state 5. Stereo 44.1 kHz 16-bit PCM only.
  *   Player loops until STOP — cut after one 0.89 s play.
@@ -377,7 +377,7 @@ static void *chime_thread(void *arg)
     int i;
 
     (void)arg;
-    /* Probe waveam: AM 0x16 held first, then WPRing attach → state 2.
+    /* Probe amreg: AM 0x16 registered then held, WPRing attach → state 2.
      * Attaching WavePlayer at boot left state 1; START never reached 5. */
     if (su_am_request_focus() != 0) {
         printf("chime: AM 0x16 focus failed\n");

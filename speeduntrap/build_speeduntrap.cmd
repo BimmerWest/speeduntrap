@@ -6,11 +6,7 @@ rem Copy to /fs/sda0/speeduntrap.
 set QNX_HOST=C:\QNX650\host\win32\x86
 set QNX_TARGET=C:\QNX650\target\qnx6
 set PATH=C:\QNX650\host\win32\x86\usr\bin;%PATH%
-if not defined HU_DUMP (
-  echo Set HU_DUMP to your NBT dump's fs/sda0 ^(libKD, libEGL, libscreen, ...^)
-  exit /b 1
-)
-set DUMP=%HU_DUMP%
+set DUMP=C:/Users/TR0N/Desktop/HU/DUMP/fs/sda0
 set SYSLIB=%DUMP%/opt/sys/lib
 
 cd /d %~dp0
@@ -28,5 +24,4 @@ ntox86-gcc -O2 -Wall -Wno-unused-function -DSPEEDUNTRAP -o speeduntrap ^
   -Wl,-rpath-link,%DUMP%/lib -Wl,--allow-shlib-undefined
 if errorlevel 1 exit /b 1
 ntox86-strip speeduntrap
-copy /y speeduntrap ..\hu\speeduntrap >nul
-echo Built speeduntrap  (copied to hu\speeduntrap)
+echo Built speeduntrap
